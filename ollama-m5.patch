@@ -1,0 +1,102 @@
+diff --git a/docs/faq.mdx b/docs/faq.mdx
+index e9b521b..2b0660a 100644
+--- a/docs/faq.mdx
++++ b/docs/faq.mdx
+@@ -382,6 +382,8 @@ The following server settings may be used to adjust how Ollama handles concurren
+ - `OLLAMA_NUM_PARALLEL` - The maximum number of parallel requests each model will process at the same time. When unset or zero, MLX on Metal chooses a conservative default based on available memory and the model's cache requirements; other backends default to 1. Set an explicit value to override this choice. More parallel requests require more memory.
+ - `OLLAMA_MAX_QUEUE` - The maximum number of requests Ollama will queue when busy before rejecting additional requests. The default is 512
+ 
++For parallel text generation with llama-server, the existing runner setting `LLAMA_ARG_KV_UNIFIED=1` shares the KV cache across slots. This can improve throughput when active slots are nonadjacent, but can increase compute memory use. Ollama limits each slot to the configured context length unless you explicitly set `LLAMA_ARG_KV_UNIFIED_PER_SLOT`. Set it to `0` to restore the previous uncapped behavior. This setting does not apply to MLX.
++
+ Note: Windows with Radeon GPUs currently default to 1 model maximum due to limitations in ROCm v5.7 for available VRAM reporting. Once ROCm v6.2 is available, Windows Radeon will follow the defaults above. You may enable concurrent model loads on Radeon on Windows, but ensure you don't load more models than will fit into your GPU's VRAM.
+ 
+ ## How does Ollama load models on multiple GPUs?
+diff --git a/llm/llama_server.go b/llm/llama_server.go
+index bed53df..354158e 100644
+--- a/llm/llama_server.go
++++ b/llm/llama_server.go
+@@ -577,6 +577,7 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
+ 	}
+ 	cmd.SysProcAttr = LlamaServerSysProcAttr
+ 	SetupLlamaServerCommandEnv(cmd, exe, launch.gpuLibs, launch.extraEnvsForStart())
++	cmd.Env = launch.withUnifiedSlotLimit(cmd.Env)
+ 
+ 	slog.Info("starting llama-server", "cmd", cmd)
+ 	slog.Debug("subprocess", "", filteredEnv(cmd.Env))
+@@ -593,6 +594,30 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
+ 	return cmd, port, nil
+ }
+ 
++// withUnifiedSlotLimit keeps num_ctx per request when the user opts into a
++// shared KV pool. Otherwise llama-server gives each slot the entire pool.
++func (launch llamaServerLaunchConfig) withUnifiedSlotLimit(env []string) []string {
++	if launch.decision || launch.embedding || launch.numParallel < 2 || launch.opts.NumCtx <= 0 {
++		return env
++	}
++	var unified string
++	for _, entry := range env {
++		key, value, _ := strings.Cut(entry, "=")
++		switch key {
++		case "LLAMA_ARG_KV_UNIFIED_PER_SLOT":
++			return env // Respect explicit overrides, including zero.
++		case "LLAMA_ARG_KV_UNIFIED":
++			unified = value
++		}
++	}
++	// Match llama.cpp's common_arg_utils::is_truthy.
++	switch unified {
++	case "1", "true", "on", "enabled":
++		return append(env, "LLAMA_ARG_KV_UNIFIED_PER_SLOT="+strconv.Itoa(launch.opts.NumCtx))
++	}
++	return env
++}
++
+ // SetupLlamaServerCommandEnv configures the environment for a llama-server
+ // subprocess so discovery and real model runners use the same library search
+ // paths and GPU backend selection.
+diff --git a/llm/llama_server_test.go b/llm/llama_server_test.go
+index b47e6a4..3509d9e 100644
+--- a/llm/llama_server_test.go
++++ b/llm/llama_server_test.go
+@@ -4707,3 +4707,41 @@ func TestLlamaServerRejectsMediaWithTokenizedPrompt(t *testing.T) {
+ 		t.Fatalf("generated %v, error %v", *generated, err)
+ 	}
+ }
++
++func TestUnifiedSlotLimit(t *testing.T) {
++	const enabled = "LLAMA_ARG_KV_UNIFIED=1"
++	const limit = "LLAMA_ARG_KV_UNIFIED_PER_SLOT="
++	for _, tt := range []struct {
++		name                string
++		env                 []string
++		parallel, ctx       int
++		embedding, decision bool
++		want                string
++	}{
++		{"default", nil, 4, 512, false, false, ""},
++		{"disabled", []string{"LLAMA_ARG_KV_UNIFIED=0"}, 4, 512, false, false, ""},
++		{"unknown", []string{"LLAMA_ARG_KV_UNIFIED=maybe"}, 4, 512, false, false, ""},
++		{"parallel", []string{"OTHER=1", enabled}, 4, 512, false, false, limit + "512"},
++		{"true", []string{"LLAMA_ARG_KV_UNIFIED=true"}, 3, 8192, false, false, limit + "8192"},
++		{"on", []string{"LLAMA_ARG_KV_UNIFIED=on"}, 2, 1024, false, false, limit + "1024"},
++		{"enabled", []string{"LLAMA_ARG_KV_UNIFIED=enabled"}, 4, 2048, false, false, limit + "2048"},
++		{"override", []string{enabled, limit + "256"}, 4, 512, false, false, ""},
++		{"uncapped", []string{limit + "0", enabled}, 4, 512, false, false, ""},
++		{"single", []string{enabled}, 1, 512, false, false, ""},
++		{"embedding", []string{enabled}, 4, 512, true, false, ""},
++		{"unknown context", []string{enabled}, 4, 0, false, false, ""},
++		{"decision", []string{enabled}, 4, 512, false, true, ""},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			launch := llamaServerLaunchConfig{numParallel: tt.parallel, embedding: tt.embedding, decision: tt.decision}
++			launch.opts.NumCtx = tt.ctx
++			want := slices.Clone(tt.env)
++			if tt.want != "" {
++				want = append(want, tt.want)
++			}
++			if got := launch.withUnifiedSlotLimit(tt.env); !slices.Equal(got, want) {
++				t.Fatalf("got %v, want %v", got, want)
++			}
++		})
++	}
++}

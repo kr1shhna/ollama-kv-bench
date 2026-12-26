@@ -1,0 +1,33 @@
+separate 0 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+separate 0 (0, 1, 3) 473.69
+separate 0 (1, 2, 3) 613.41
+unified 0 550 tokens: accepted recovery: 1
+unified 0 (0, 1, 3) 592.37
+unified 0 (1, 2, 3) 611.74
+capped 0 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+capped 0 (0, 1, 3) 591.53
+capped 0 (1, 2, 3) 606.54
+capped 1 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+capped 1 (1, 2, 3) 587.43
+capped 1 (0, 1, 3) 499.33
+separate 1 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+separate 1 (1, 2, 3) 584.4
+separate 1 (0, 1, 3) 468.27
+separate 2 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+separate 2 (0, 1, 3) 461.42
+separate 2 (1, 2, 3) 607.24
+capped 2 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+capped 2 (0, 1, 3) 582.84
+capped 2 (1, 2, 3) 581.02
+capped 3 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+capped 3 (1, 2, 3) 540.41
+capped 3 (0, 1, 3) 592.26
+separate 3 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+separate 3 (1, 2, 3) 539.81
+separate 3 (0, 1, 3) 416.15
+separate 4 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+separate 4 (0, 1, 3) 418.23
+separate 4 (1, 2, 3) 520.46
+capped 4 550 tokens: {'code': 400, 'message': 'request (550 tokens) exceeds the available context size (512 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 550, 'n_ctx': 512} recovery: 1
+capped 4 (0, 1, 3) 565.47
+capped 4 (1, 2, 3) 556.16

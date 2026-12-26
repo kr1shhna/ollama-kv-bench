@@ -1,0 +1,9 @@
+model,mode,max_sampled_RSS_MiB,metal_KV_MiB,metal_compute_MiB,offloaded_layers
+135,separate,422.61,180.00,16.42,31
+135,shared,431.34,180.00,46.17,31
+360,separate,722.05,320.00,26.61,33
+360,shared,731.70,320.00,71.49,33
+500,separate,646.86,96.00,34.01,25
+500,shared,655.92,96.00,45.77,25
+stress-500,separate,948.28,384.00,40.01,25
+stress-500,shared,995.16,384.00,118.17,25

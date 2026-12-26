@@ -1,0 +1,8 @@
+__pycache__/
+*.gguf
+*.tgz
+.DS_Store
+/run/
+/source/
+.venv/
+.ruff_cache/

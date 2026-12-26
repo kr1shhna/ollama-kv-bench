@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 428" width="920" height="428" font-family="Arial,sans-serif" fill="#152e42">
+<rect width="920" height="428" rx="14" fill="#f5f8fb"/>
+<text x="25" y="35" font-size="22" font-weight="700" fill="#152e42" text-anchor="start">Throughput change with capped unified KV</text>
+<text x="25" y="59" font-size="14" font-weight="400" fill="#465f74" text-anchor="start">Apple M5  /  Metal     •     Relative to separate KV     •     30 batches per mode and layout</text>
+<text x="274.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">-20%</text>
+<path d="M274.0 99V385" stroke="#dce4eb"/>
+<text x="363.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">0%</text>
+<path d="M363.0 99V385" stroke="#61778c"/>
+<text x="452.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">20%</text>
+<path d="M452.0 99V385" stroke="#dce4eb"/>
+<text x="541.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">40%</text>
+<path d="M541.0 99V385" stroke="#dce4eb"/>
+<text x="630.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">60%</text>
+<path d="M630.0 99V385" stroke="#dce4eb"/>
+<text x="719.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">80%</text>
+<path d="M719.0 99V385" stroke="#dce4eb"/>
+<text x="808.0" y="89" font-size="13" font-weight="500" fill="#455e72" text-anchor="middle">100%</text>
+<path d="M808.0 99V385" stroke="#dce4eb"/>
+<text x="145" y="120" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 135M</text>
+<path d="M736.3105 115H786.8625" stroke="#006b60" stroke-width="4" stroke-linecap="round"/><circle cx="781.567" cy="115" r="6" fill="#006b60" stroke="white"/>
+<text x="891" y="120" font-size="15" font-weight="700" fill="#006b60" text-anchor="end">+94.1%</text>
+<text x="24" y="148" font-size="15" font-weight="700" fill="#006b60" text-anchor="start">Slot gap</text>
+<text x="145" y="148" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 360M</text>
+<path d="M674.2775 143H696.216" stroke="#006b60" stroke-width="4" stroke-linecap="round"/><circle cx="682.866" cy="143" r="6" fill="#006b60" stroke="white"/>
+<text x="891" y="148" font-size="15" font-weight="700" fill="#006b60" text-anchor="end">+71.9%</text>
+<text x="145" y="176" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">Qwen2.5 0.5B</text>
+<path d="M684.824 171H719.712" stroke="#006b60" stroke-width="4" stroke-linecap="round"/><circle cx="696.1715" cy="171" r="6" fill="#006b60" stroke="white"/>
+<text x="891" y="176" font-size="15" font-weight="700" fill="#006b60" text-anchor="end">+74.9%</text>
+<text x="145" y="219" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 135M</text>
+<path d="M546.0285 214H570.726" stroke="#1456b8" stroke-width="4" stroke-linecap="round"/><circle cx="558.177" cy="214" r="6" fill="#1456b8" stroke="white"/>
+<text x="891" y="219" font-size="15" font-weight="700" fill="#1456b8" text-anchor="end">+43.9%</text>
+<text x="24" y="247" font-size="15" font-weight="700" fill="#1456b8" text-anchor="start">Mixed lengths</text>
+<text x="145" y="247" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 360M</text>
+<path d="M534.8145 242H571.794" stroke="#1456b8" stroke-width="4" stroke-linecap="round"/><circle cx="551.1015" cy="242" r="6" fill="#1456b8" stroke="white"/>
+<text x="891" y="247" font-size="15" font-weight="700" fill="#1456b8" text-anchor="end">+42.3%</text>
+<text x="145" y="275" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">Qwen2.5 0.5B</text>
+<path d="M555.774 270H597.2035000000001" stroke="#1456b8" stroke-width="4" stroke-linecap="round"/><circle cx="568.857" cy="270" r="6" fill="#1456b8" stroke="white"/>
+<text x="891" y="275" font-size="15" font-weight="700" fill="#1456b8" text-anchor="end">+46.3%</text>
+<text x="145" y="318" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 135M</text>
+<path d="M304.616 313H365.0025" stroke="#994415" stroke-width="4" stroke-linecap="round"/><circle cx="325.8425" cy="313" r="6" fill="#994415" stroke="white"/>
+<text x="891" y="318" font-size="15" font-weight="700" fill="#994415" text-anchor="end">-8.3%</text>
+<text x="24" y="346" font-size="15" font-weight="700" fill="#994415" text-anchor="start">Adjacent</text>
+<text x="145" y="346" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">SmolLM2 360M</text>
+<path d="M317.254 341H415.777" stroke="#994415" stroke-width="4" stroke-linecap="round"/><circle cx="336.389" cy="341" r="6" fill="#994415" stroke="white"/>
+<text x="891" y="346" font-size="15" font-weight="700" fill="#994415" text-anchor="end">-6.0%</text>
+<text x="145" y="374" font-size="14" font-weight="400" fill="#152e42" text-anchor="start">Qwen2.5 0.5B</text>
+<path d="M346.09 369H367.806" stroke="#994415" stroke-width="4" stroke-linecap="round"/><circle cx="359.9295" cy="369" r="6" fill="#994415" stroke="white"/>
+<text x="891" y="374" font-size="15" font-weight="700" fill="#994415" text-anchor="end">-0.7%</text>
+<text x="25" y="410" font-size="14" font-weight="400" fill="#465f74" text-anchor="start">Dots show changes in median tokens/s. Lines show approximate 95% paired block bootstrap intervals.</text>
+</svg>

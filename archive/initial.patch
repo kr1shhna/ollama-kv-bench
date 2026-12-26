@@ -1,0 +1,107 @@
+diff --git a/docs/faq.mdx b/docs/faq.mdx
+index e9b521b..b21a569 100644
+--- a/docs/faq.mdx
++++ b/docs/faq.mdx
+@@ -379,6 +379,7 @@ Parallel request processing for a given model results in increasing the context
+ The following server settings may be used to adjust how Ollama handles concurrent requests on most platforms:
+ 
+ - `OLLAMA_MAX_LOADED_MODELS` - The maximum number of models that can be loaded concurrently provided they fit in available memory. The default is 3 \* the number of GPUs or 3 for CPU inference.
++- `OLLAMA_KV_UNIFIED` - Set to `1` to share the KV cache across parallel llama-server generation slots while keeping the configured context limit per request. This can improve throughput when requests finish at different times. Disabled by default.
+ - `OLLAMA_NUM_PARALLEL` - The maximum number of parallel requests each model will process at the same time. When unset or zero, MLX on Metal chooses a conservative default based on available memory and the model's cache requirements; other backends default to 1. Set an explicit value to override this choice. More parallel requests require more memory.
+ - `OLLAMA_MAX_QUEUE` - The maximum number of requests Ollama will queue when busy before rejecting additional requests. The default is 512
+ 
+diff --git a/envconfig/config.go b/envconfig/config.go
+index a52f307..9ca7426 100644
+--- a/envconfig/config.go
++++ b/envconfig/config.go
+@@ -218,6 +218,8 @@ var (
+ 	GoTemplate = BoolWithDefault("OLLAMA_GO_TEMPLATE")
+ 	// DebugLogRequests logs inference requests to disk for replay/debugging.
+ 	DebugLogRequests = Bool("OLLAMA_DEBUG_LOG_REQUESTS")
++	// KvUnified shares the llama-server KV cache across parallel generation slots.
++	KvUnified = Bool("OLLAMA_KV_UNIFIED")
+ 	// KvCacheType is the quantization type for the K/V cache.
+ 	KvCacheType = String("OLLAMA_KV_CACHE_TYPE")
+ 	// KvCacheDir selects the MLX persistent conversation-cache directory.
+@@ -324,6 +326,7 @@ func AsMap() map[string]EnvVar {
+ 		"OLLAMA_DEBUG_LOG_REQUESTS":   {"OLLAMA_DEBUG_LOG_REQUESTS", DebugLogRequests(), "Log inference request bodies and replay curl commands to a temp directory"},
+ 		"OLLAMA_GO_TEMPLATE":          {"OLLAMA_GO_TEMPLATE", GoTemplate(true), "Enable Modelfile TEMPLATE based rendering when available"},
+ 		"OLLAMA_FLASH_ATTENTION":      {"OLLAMA_FLASH_ATTENTION", FlashAttention(false), "Enabled flash attention"},
++		"OLLAMA_KV_UNIFIED":           {"OLLAMA_KV_UNIFIED", KvUnified(), "Share the KV cache across parallel llama-server generation slots (default: false)"},
+ 		"OLLAMA_KV_CACHE_TYPE":        {"OLLAMA_KV_CACHE_TYPE", KvCacheType(), "Quantization type for the K/V cache (default: f16)"},
+ 		"OLLAMA_KV_CACHE_DISK_TTL":    {"OLLAMA_KV_CACHE_DISK_TTL", KvCacheDiskTTL(), "MLX conversation disk-cache expiration (default: 24h)"},
+ 		"OLLAMA_KV_CACHE_DIR":         {"OLLAMA_KV_CACHE_DIR", KvCacheDir(), "MLX conversation cache directory (default: OS user cache directory)"},
+diff --git a/llm/llama_server.go b/llm/llama_server.go
+index bed53df..1db094d 100644
+--- a/llm/llama_server.go
++++ b/llm/llama_server.go
+@@ -515,14 +515,7 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
+ 		"--offline",
+ 		"-c", strconv.Itoa(launch.opts.NumCtx * launch.numParallel),
+ 	}
+-	// The questions of a decision request share their prompt only while they
+-	// run in parallel slots. Their prompts rarely repeat across requests, and
+-	// at trace verbosity llama-server logs its whole prompt cache after each one.
+-	if launch.decision {
+-		params = append(params, "-np", "16", "--kv-unified", "--cache-ram", "0")
+-	} else {
+-		params = append(params, "-np", strconv.Itoa(launch.numParallel))
+-	}
++	params = appendParallelArgs(params, launch)
+ 	params = appendLlamaServerLogArgs(params)
+ 	params = appendJinjaArgs(params, launch.config)
+ 
+@@ -732,6 +725,19 @@ func appendLlamaServerLogArgs(params []string) []string {
+ 	)
+ }
+ 
++func appendParallelArgs(params []string, launch llamaServerLaunchConfig) []string {
++	// Decision requests share a prompt across slots and rarely reuse it later.
++	if launch.decision {
++		return append(params, "-np", "16", "--kv-unified", "--cache-ram", "0")
++	}
++	params = append(params, "-np", strconv.Itoa(launch.numParallel))
++	if !launch.embedding && launch.numParallel > 1 && launch.opts.NumCtx > 0 && envconfig.KvUnified() {
++		// Without a cap, each slot could consume the entire shared context.
++		params = append(params, "--kv-unified", "--kv-unified-per-slot", strconv.Itoa(launch.opts.NumCtx))
++	}
++	return params
++}
++
+ func appendBatchArgs(params []string, opts api.Options, embedding bool, numParallel int) []string {
+ 	if embedding {
+ 		params = append(params, "--embedding")
+diff --git a/llm/llama_server_test.go b/llm/llama_server_test.go
+index b47e6a4..ae9f795 100644
+--- a/llm/llama_server_test.go
++++ b/llm/llama_server_test.go
+@@ -4707,3 +4707,29 @@ func TestLlamaServerRejectsMediaWithTokenizedPrompt(t *testing.T) {
+ 		t.Fatalf("generated %v, error %v", *generated, err)
+ 	}
+ }
++
++func TestAppendParallelArgs(t *testing.T) {
++	for _, tt := range []struct {
++		name, enabled       string
++		parallel, ctx       int
++		embedding, decision bool
++		want                []string
++	}{
++		{"default", "", 4, 512, false, false, []string{"-np", "4"}},
++		{"disabled", "false", 4, 512, false, false, []string{"-np", "4"}},
++		{"capped", "1", 4, 512, false, false, []string{"-np", "4", "--kv-unified", "--kv-unified-per-slot", "512"}},
++		{"single", "1", 1, 512, false, false, []string{"-np", "1"}},
++		{"embedding", "1", 4, 512, true, false, []string{"-np", "4"}},
++		{"unspecified context", "1", 4, 0, false, false, []string{"-np", "4"}},
++		{"decision", "1", 4, 512, false, true, []string{"-np", "16", "--kv-unified", "--cache-ram", "0"}},
++	} {
++		t.Run(tt.name, func(t *testing.T) {
++			t.Setenv("OLLAMA_KV_UNIFIED", tt.enabled)
++			launch := llamaServerLaunchConfig{numParallel: tt.parallel, embedding: tt.embedding, decision: tt.decision}
++			launch.opts.NumCtx = tt.ctx
++			if got := appendParallelArgs(nil, launch); !slices.Equal(got, tt.want) {
++				t.Fatalf("got %v, want %v", got, tt.want)
++			}
++		})
++	}
++}

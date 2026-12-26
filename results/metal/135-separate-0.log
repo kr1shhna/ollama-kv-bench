@@ -1,0 +1,6 @@
+0.00.107.301 I load_tensors: offloaded 31/31 layers to GPU
+0.00.107.938 I ggml_metal_init: found device: Apple M5
+0.00.117.051 I llama_kv_cache:       MTL0 KV buffer size =   180.00 MiB
+0.00.120.813 I sched_reserve:       MTL0 compute buffer size =    16.42 MiB
+0.00.318.178 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'false'
+0.00.419.510 E srv    send_error: task id = 0, error: request (2050 tokens) exceeds the available context size (2048 tokens), try increasing it
